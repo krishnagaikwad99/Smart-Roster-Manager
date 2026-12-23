@@ -1,66 +1,119 @@
 # Smart Roster Manager
 
-A browser tool for planning, generating, validating and adjusting monthly rosters across brands, processes and pods.
+A web app that helps an operations manager plan, check and adjust monthly staff rosters across brands, processes and pods.
 
-## Run it
-No build step, server, keys or `.env` file. Open `index.html`, or serve the folder:
+**Live app:** https://krishnagaikwad99.github.io/Smart-Roster-Manager/
+**Source code:** https://github.com/krishnagaikwad99/Smart-Roster-Manager 
 
-    python3 -m http.server 8000
+No login or installation is needed.
 
-Tests (Node 18+): `node --test`
+## What it does
+- Creates a monthly roster for the whole team
+- Shows who is working, who is off and whether each client process is covered
+- Flags coverage gaps and broken rules before publishing
+- Suggests who can cover when someone is unavailable
+- Exports the roster to CSV
 
-## Deploy
-**GitHub Pages:** push these files to a public repository, then Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
-**Netlify:** drag the folder onto app.netlify.com/drop.
+The sample data has 40 employees, 25 brands (20 handled by one person) and 4 pods.
 
-## Two-minute demo
-1. The app opens with a January 2027 roster for 40 employees, 25 brands (20 single-owner) and 4 pods.
-2. **Roster** → switch between Company, Pod, Brand, Process and Employee views.
-3. **Changes** → keep Arjun (owns every Aurelia Skin process), 7 January, Sick → *Approve and apply*. Three gaps appear.
-4. *Resolve* each one and pick a suggested person.
-5. **Publish**, then **Export CSV**.
-6. **Setup** → raise a process's minimum staff to see how shortages are reported.
+## How to use it
 
-## Files
+### 1. View the roster
+The app opens with a January 2027 roster.
+- **Overview:** daily coverage chart and summary
+- **Roster:** view by Company, Pod, Brand, Process or Employee. Click a day to edit it.
+- **Issues:** problems that need attention
+
+To plan another month, choose it at the top and click **Generate roster**.
+
+### 2. Try a sudden absence
+1. Open the **Changes** tab.
+2. Keep **Arjun** selected, with 7 January 2027 as both dates and **Sick / unavailable** as the type.
+3. Click **Approve and apply**. Three coverage gaps appear.
+4. Click **Fill gaps** to assign cover automatically, or click **Resolve** on a gap to choose the person yourself.
+
+### 3. Publish and export
+1. Click **Publish** and confirm. If problems remain, you must give a reason.
+2. Click **Export CSV** to download the roster.
+
+### 4. Change the setup
+In the **Setup** tab you can add, edit or delete employees, pods, brands, processes, assignments and holidays. **Reset sample data** restores the original data.
+
+## Roster codes
+| Code | Meaning |
+|---|---|
+| W | Working |
+| WO | Weekly off |
+| PH | Public holiday |
+| PL | Planned leave |
+| CO | Comp-off |
+| UA | Sick or unavailable |
+
+## Rules the app checks
+**Must be met:**
+- Minimum staff for every process on its working days
+- Approved leave and fixed unavailability
+- Weekly offs
+- No more than 6 working days in a row (configurable)
+- Daily hour limit for each person
+- Only trained people handle a process
+- No Day and Evening shift on the same date
+
+**Preference:** preferred weekly-off days. Client coverage comes first.
+
+## Run it on your computer
+Download the files and open `index.html` in a browser. No build step or `.env` file is needed.
+
+To run the tests (Node.js 18 or later):
+
+    node --test
+
+## Project files
 | File | Purpose |
 |---|---|
-| `engine.js` | Scheduling, validation and suggestions (pure functions, no DOM) |
-| `seed.js` | Fictional sample data |
-| `app.js`, `index.html`, `styles.css` | Interface and browser storage |
+| `index.html`, `styles.css`, `app.js` | User interface |
+| `engine.js` | Roster generation, validation and suggestions |
+| `seed.js` | Sample data |
 | `engine.test.js` | Automated tests |
 
-## Rules and assumptions
-**Mandatory:** minimum staffing on required days; approved leave; weekly-off count per Monday–Sunday week; maximum consecutive working days (6, configurable); daily hour limit; process skill; fixed unavailability; no mixing Day and Evening shifts on one date.
-**Preference:** preferred weekly-off days. Coverage always wins.
-
-- A process has a calendar (365 days / daily except holidays / Sundays and holidays off), a minimum headcount, optional weekday overrides (`Sat=1, Sun=1`), a shift and daily hours.
-- A brand's calendar is separate from a person's schedule.
-- An employee whose processes are all closed on a day gets WO or PH.
+## Assumptions
+- Each brand process has its own calendar: 365 days, daily except holidays, or Sundays and holidays off.
 - Approved leave counts towards that week's rest.
-- People with spare hours can cover other brands if they have the skill.
-- A call-in on a day off records a comp-off owed.
-- Holiday dates are sample values; edit them under Setup.
+- A person with spare hours can cover another brand if trained.
+- Calling someone in on a day off records a comp-off owed to them.
+- Holiday dates are sample values and can be edited.
 
 ## Limitations
-- Data is stored in each visitor's browser (localStorage). It is not shared between users or devices; use *Download data backup* to move it.
-- No login or role permissions.
-- The scheduler is a heuristic: it finds a valid roster for the sample data, but it is not proven optimal and a flagged gap does not prove no solution exists.
-- Comp-off balances are shown, not enforced.
+- Data is saved in each visitor's browser, so it is not shared between users.
+- There is no login or role-based access.
+- The scheduler uses practical rules (a heuristic), so the result may not be the best possible one.
+- Comp-off balances are shown but not enforced.
 
-## How I think
+## How I approached the problem
 
-**1. Data model.** Flat tables linked by ID: pods (with a lead), employees (pod, skills, hour limit, weekly offs, preferences), brands (pod), processes (brand, type, calendar, staffing, shift, hours), assignments (employee ↔ process, primary or backup), leaves and holidays. Assignments are their own table, so one person can hold many processes and one process can have many people. A roster is stored separately: a status per person per date, plus one-off cover assignments.
+### 1. How are employees, brands, processes and pods modelled?
+Each is a separate list linked by ID. A pod has a lead. Employees belong to pods and have skills, limits and preferences. A brand has processes, each with its own calendar, staffing need, shift and hours. A separate assignments list connects employees to processes, so one person can handle many processes and one process can have many people.
 
-**2. Generation and validation.** For each week: pre-fill leave, unavailability and closed days; give each person their weekly off on the day that costs least (coverage gaps first, then long streaks, extra cover needed, preference and pod balance); swap offs where that removes a gap; break streaks over the limit; then allocate cover, hardest process first. Validation is a separate pass over the finished roster, so manual edits are checked by the same rules as generated ones.
+### 2. How is a roster generated and checked?
+Week by week, the app first marks leave and closed days. It then gives each person a weekly off on the day that causes the least trouble, moves offs where that removes a gap, and assigns cover. A separate check then tests the finished roster, so manual edits follow the same rules.
 
-**3. Single-owner and shared brands.** Both use the same model. The difference shows up in the outcome: when a sole owner is off, cover has to come from outside the brand. In shared brands, teammates and named backups are preferred.
+### 3. How are single-person and multi-person brands handled?
+Both use the same model. When a sole owner is away, cover must come from outside the brand. In shared brands, teammates and named backups are preferred.
 
-**4. A sole owner is unavailable.** Each of their open processes is flagged. Suggestions are ranked: backup, then someone already on the brand, then the same pod, then lowest load. Only trained people with spare hours on a compatible shift appear. If nobody is free, a call-in with a comp-off is offered. The manager chooses.
+### 4. What if a sole owner is unavailable on a required day?
+Each affected process is flagged. The app suggests trained people with spare hours, preferring backups, people already on the brand, the same pod and lighter workloads. If nobody working is free, it offers to call someone in with a comp-off.
 
-**5. Conflicts and shortages.** Mandatory rules are never relaxed silently. Unfilled slots stay red and are listed with the date and the shortfall; the Resolve window says why people were ruled out. Publishing with mandatory issues requires a written reason, which is logged.
+### 5. How are conflicts and staff shortages handled?
+They are never hidden. Gaps stay marked in red with the shortfall. Publishing with open problems requires a written reason, which is recorded.
 
-**6. Automation vs human control.** Automated: roster drafting, cover allocation, validation, impact preview, suggestions. Human: approving leave, choosing a replacement after a change, calling someone in, editing, publishing. These affect people and client commitments.
+### 6. What is automated and what is left to people?
+The app drafts the roster, assigns cover, checks rules and suggests options. People approve leave, call staff in, edit and publish, because these decisions affect employees and clients.
 
-**7. Double the size.** In a test with 80 employees and 50 brands, generation took about 6 seconds, against about 1 second at current size, so it grows much faster than the team does. I would move the data to a shared database with logins, run generation in a background worker, schedule pods independently with a second pass for cross-pod cover, and evaluate a constraint solver such as OR-Tools CP-SAT.
+### 7. What would change if the company doubled?
+In a test with 80 employees and 50 brands, generation took about 6 seconds, compared with about 1 second now. I would add a shared database, run generation in the background, schedule pods separately and evaluate an optimisation solver such as Google OR-Tools.
 
-**8. One more week.** A shared backend with manager and pod-lead roles and an approval step; then time-of-day shift windows, fairness reporting for weekend work and cover load, and comp-off balance rules.
+### 8. What would I improve with one more week?
+A shared database with manager and pod-lead logins, an approval step, shift timings, fair weekend distribution and comp-off balance rules.
+
+## Tools used
+Built with AI assistance (Claude).
