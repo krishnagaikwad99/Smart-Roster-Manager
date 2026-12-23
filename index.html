@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Roster Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Smart Roster Manager</h1>
+    <span id="state" class="status"></span>
+  </div>
+  <div class="bar">
+    <input type="month" id="month" aria-label="Roster month">
+    <button id="generate" class="accent">Generate roster</button>
+    <button id="repair">Fill gaps</button>
+    <button id="publish">Publish</button>
+    <button id="csv">Export CSV</button>
+  </div>
+  <nav id="tabs"></nav>
+</header>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<dialog id="ask"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="seed.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
